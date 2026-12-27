@@ -1,18 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>University Data Demo</title>
     <style>
         body {
-            font-family: Arial, sans-serif;
             margin: 0;
             padding: 20px;
             background-color: #f4f4f4;
         }
-        h1 {
-            color: #333;
-        }
-        p {
-            color: #666;
-        }
+
         button {
             background-color: #007BFF;
             color: white;
@@ -21,11 +20,102 @@
             cursor: pointer;
         }
     </style>
-    <body>
-        <h1>Welcome to University Home Page</h1>
-        <p>Click the button to look at my cool database.</p>
-        <!-- Hardcoded and connects to localhost, need to change to call API -->
-        <button onclick='window.location.href="http://localhost:3000/student"'>Click Me</button>
+</head>
 
-    </body>
+<body>
+    <h1>Welcome to University Home Page</h1>
+    <p>Click the buttons to look at my cool database.</p>
+    <div class="buttons">
+        <button onclick="loadData('course')">Load Course</button>
+        <button onclick="loadData('student')">Load Student</button>
+        <button onclick="loadData('teacher')">Load Teacher</button>
+
+        <!--CollapseAll currently has a bug where other buttons stop working after-->
+        <button onclick="collapseAll()">Collapse All</button>
+    </div>
+
+    <hr>
+    <div id="course-section">
+    </div>
+    <hr>
+    <div id="student-section">
+    </div>
+    <hr>
+    <div id="teacher-section">
+    </div>
+    <hr>
+
+    <script>
+        const cacheData = {};
+
+        async function loadData(type) {
+            const section = document.getElementById(`${type}-section`);
+            if (!section) {
+                console.error(`Section ${type} not found.`);
+                return;
+            }
+            try {
+                const response = await fetch(`http://localhost:3000/${type}`);
+                if (!response.ok) {
+                    throw new Error(`HTTP error: ${response.status}`);
+                }
+                const responseData = await response.json();
+                const result = responseData.data || [];
+                if (responseData.error) {
+                    section.innerHTML = `<div class="error">Error: ${responseData.error}</div>`;
+                    section.style.display = 'block';
+                    return;
+                }
+                cacheData[type] = result;
+
+                // Insert table
+                section.innerHTML = '';
+                if (result.length === 0) {
+                    section.innerHTML = `<div class="error">No ${type} data.</div>`;
+                    return;
+                }
+                const dataTable = document.createElement('table');
+                dataTable.style.width = '90%';
+                dataTable.style.border = '2px solid';
+                dataTable.style.borderCollapse = 'collapse';
+
+                const dataHeader = document.createElement('thead');
+                const dataHeaderRow = document.createElement('tr');
+                Object.keys(result[0]).forEach(key => {
+                    const th = document.createElement('th');
+                    th.textContent = key;
+                    th.style.border = '1px solid';
+                    dataHeaderRow.appendChild(th);
+                });
+                dataHeader.appendChild(dataHeaderRow);
+                dataTable.appendChild(dataHeader);
+
+                const dataBody = document.createElement('tbody');
+                result.forEach(item => {
+                    const row = document.createElement('tr');
+                    Object.values(item).forEach(value => {
+                        const td = document.createElement('td');
+                        td.textContent = value;
+                        td.style.border = '1px solid';
+                        row.appendChild(td);
+                    });
+                    dataBody.appendChild(row);
+                });
+                dataTable.appendChild(dataBody);
+                section.appendChild(dataTable);
+
+            } catch (error) {
+                console.error(`Unknown Error loading ${type} data:`, error);
+                section.style.display = 'block';
+            }
+        }
+
+        function collapseAll() {
+            const types = document.querySelectorAll('[id$="-section"]');
+            types.forEach(section => {
+                section.style.display = 'none';
+            });
+        }
+    </script>
+</body>
 </html>
